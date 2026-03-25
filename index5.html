@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      background: #1a1a2e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Share Tech Mono', monospace;
+    }
+
+    .calculator {
+      background: #16213e;
+      border-radius: 16px;
+      padding: 24px;
+      width: 320px;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.6), 0 0 0 1px #0f3460;
+    }
+
+    .display {
+      background: #0a0a1a;
+      border-radius: 10px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+      border: 1px solid #0f3460;
+      min-height: 88px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: flex-end;
+      overflow: hidden;
+    }
+
+    .display .expression {
+      font-size: 13px;
+      color: #4a5568;
+      min-height: 18px;
+      word-break: break-all;
+      text-align: right;
+    }
+
+    .display .current {
+      font-size: 36px;
+      color: #e2f3ff;
+      word-break: break-all;
+      text-align: right;
+      line-height: 1.1;
+      margin-top: 4px;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    button {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 18px;
+      padding: 18px 0;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: transform 0.08s, filter 0.08s;
+      user-select: none;
+    }
+
+    button:active { transform: scale(0.93); filter: brightness(1.3); }
+
+    .btn-digit  { background: #1e2d50; color: #c9d8f0; }
+    .btn-digit:hover  { background: #253660; }
+
+    .btn-op     { background: #0f3460; color: #63b3ed; }
+    .btn-op:hover     { background: #1a4a80; }
+
+    .btn-equals { background: #e94560; color: #fff; font-size: 22px; }
+    .btn-equals:hover { background: #ff5577; }
+
+    .btn-clear  { background: #2d1b33; color: #f687b3; }
+    .btn-clear:hover  { background: #3d2540; }
+
+    .btn-util   { background: #1a2a40; color: #90cdf4; font-size: 15px; }
+    .btn-util:hover   { background: #243550; }
+
+    .span2 { grid-column: span 2; }
+  </style>
+</head>
+<body>
+  <div class="calculator">
+    <div class="display">
+      <div class="expression" id="expression"></div>
+      <div class="current" id="current">0</div>
+    </div>
+    <div class="buttons">
+      <button class="btn-clear"        onclick="pressClear()">AC</button>
+      <button class="btn-util"         onclick="pressBackspace()">&#9003;</button>
+      <button class="btn-util"         onclick="pressDecimal()">.</button>
+      <button class="btn-op"           onclick="pressOperator('/')">&#247;</button>
+
+      <button class="btn-digit"        onclick="pressDigit('7')">7</button>
+      <button class="btn-digit"        onclick="pressDigit('8')">8</button>
+      <button class="btn-digit"        onclick="pressDigit('9')">9</button>
+      <button class="btn-op"           onclick="pressOperator('*')">&#215;</button>
+
+      <button class="btn-digit"        onclick="pressDigit('4')">4</button>
+      <button class="btn-digit"        onclick="pressDigit('5')">5</button>
+      <button class="btn-digit"        onclick="pressDigit('6')">6</button>
+      <button class="btn-op"           onclick="pressOperator('-')">&#8722;</button>
+
+      <button class="btn-digit"        onclick="pressDigit('1')">1</button>
+      <button class="btn-digit"        onclick="pressDigit('2')">2</button>
+      <button class="btn-digit"        onclick="pressDigit('3')">3</button>
+      <button class="btn-op"           onclick="pressOperator('+')">+</button>
+
+      <button class="btn-digit span2"  onclick="pressDigit('0')">0</button>
+      <button class="btn-equals span2" onclick="pressEquals()">=</button>
+    </div>
+  </div>
+
+  <script>
+    function add(a, b)      { return a + b; }
+    function subtract(a, b) { return a - b; }
+    function multiply(a, b) { return a * b; }
+    function divide(a, b)   { return a / b; }
+
+    function operate(op, a, b) {
+      a = parseFloat(a); b = parseFloat(b);
+      if (op === '+') return add(a, b);
+      if (op === '-') return subtract(a, b);
+      if (op === '*') return multiply(a, b);
+      if (op === '/') return divide(a, b);
+    }
+
+    let firstNum   = null;
+    let operator   = null;
+    let currentStr = '0';
+    let justEvaled = false;
+
+    const elCurrent    = document.getElementById('current');
+    const elExpression = document.getElementById('expression');
+
+    function updateDisplay()       { elCurrent.textContent    = currentStr; }
+    function setExpression(text)   { elExpression.textContent = text; }
+    function round(n)              { return parseFloat(n.toPrecision(10)); }
+    function opSymbol(op)          { return {'+':'+','-':'−','*':'×','/':'÷'}[op]; }
+
+    function pressDigit(d) {
+      if (justEvaled) { currentStr = d; justEvaled = false; }
+      else currentStr = (currentStr === '0') ? d : currentStr + d;
+      updateDisplay();
+    }
+
+    function pressDecimal() {
+      if (justEvaled) { currentStr = '0.'; justEvaled = false; updateDisplay(); return; }
+      if (!currentStr.includes('.')) { currentStr += '.'; updateDisplay(); }
+    }
+
+    function pressOperator(op) {
+      if (firstNum !== null && operator !== null && !justEvaled) {
+        const result = operate(operator, firstNum, currentStr);
+        if (!isFinite(result)) { showDivZero(); return; }
+        firstNum   = round(result);
+        currentStr = String(firstNum);
+        updateDisplay();
+      } else {
+        firstNum = parseFloat(currentStr);
+      }
+      operator   = op;
+      justEvaled = false;
+      setExpression(firstNum + ' ' + opSymbol(op));
+      currentStr = '0';
+      updateDisplay();
+    }
+
+    function pressEquals() {
+      if (firstNum === null || operator === null) return;
+      const result = operate(operator, firstNum, currentStr);
+      setExpression(firstNum + ' ' + opSymbol(operator) + ' ' + currentStr + ' =');
+      if (!isFinite(result)) { showDivZero(); return; }
+      const rounded  = round(result);
+      currentStr     = String(rounded);
+      firstNum       = rounded;
+      operator       = null;
+      justEvaled     = true;
+      updateDisplay();
+    }
+
+    function pressClear() {
+      firstNum = null; operator = null;
+      currentStr = '0'; justEvaled = false;
+      updateDisplay(); setExpression('');
+    }
+
+    function pressBackspace() {
+      if (justEvaled) return;
+      currentStr = currentStr.length > 1 ? currentStr.slice(0, -1) : '0';
+      updateDisplay();
+    }
+
+    function showDivZero() {
+      elCurrent.textContent = "Don't divide by 0!";
+      setExpression(''); firstNum = null; operator = null;
+      currentStr = '0'; justEvaled = false;
+    }
+
+    document.addEventListener('keydown', e => {
+      if (e.key >= '0' && e.key <= '9') pressDigit(e.key);
+      else if (e.key === '.')                       pressDecimal();
+      else if (e.key === '+')                       pressOperator('+');
+      else if (e.key === '-')                       pressOperator('-');
+      else if (e.key === '*')                       pressOperator('*');
+      else if (e.key === '/') { e.preventDefault(); pressOperator('/'); }
+      else if (e.key === 'Enter' || e.key === '=')  pressEquals();
+      else if (e.key === 'Backspace')               pressBackspace();
+      else if (e.key === 'Escape')                  pressClear();
+    });
+  </script>
+</body>
+</html>
